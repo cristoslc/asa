@@ -59,7 +59,7 @@ The official Asana Python SDK is auto-generated from OpenAPI and handles most op
 
 ## Status
 
-**Alpha** (`v0.1.0-alpha`) — all core commands are implemented and tested (57 tests passing). The CLI is functional but has not yet been battle-tested in production agent workflows. Search requires an Asana Premium subscription.
+**Alpha** (`v0.2.0-alpha`) — all core commands are implemented and tested (57 tests passing). The CLI is functional but has not yet been battle-tested in production agent workflows. Search requires an Asana Premium subscription.
 
 See [VISION-001](docs/vision/Proposed/(VISION-001)-Unified-Asana-CLI/(VISION-001)-Unified-Asana-CLI.md) and [EPIC-001](docs/epic/Complete/(EPIC-001)-v1-Core-CLI/(EPIC-001)-v1-Core-CLI.md).
 

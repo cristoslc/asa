@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.2.0-alpha (2026-03-22)
+
+### Features
+
+**SDK migration** — all API calls now go through the official Asana Python
+SDK (`TasksApi`, `ProjectsApi`, `SectionsApi`, `StoriesApi`, `UsersApi`)
+instead of raw `requests`. Only attachment file uploads and the auth status
+check retain direct HTTP calls — the SDK's multipart upload remains broken,
+and auth is a simple one-off.
+
+- Client wrapper exposes typed helpers: `get_tasks_api()`,
+  `get_projects_api()`, `get_sections_api()`, `get_stories_api()`,
+  `get_users_api()`
+- Net reduction of ~180 lines — SDK calls are more concise than raw requests
+- README install instructions now use the remote GitHub URL
+
+### Supporting Changes
+
+- EPIC-002 (Migrate to Asana SDK) completed with retrospective
+
 ## v0.1.0-alpha (2026-03-22)
 
 First alpha release of the Asana CLI.
