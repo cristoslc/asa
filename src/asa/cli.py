@@ -6,6 +6,8 @@ from asa.auth import auth
 from asa.tasks import task
 from asa.sections import sections
 from asa.projects import projects
+from asa.comments import comment
+from asa.attachments import attach
 
 
 @click.group()
@@ -17,3 +19,5 @@ cli.add_command(auth)
 cli.add_command(task)
 cli.add_command(sections)
 cli.add_command(projects)
+cli.add_command(comment)
+cli.add_command(attach)
