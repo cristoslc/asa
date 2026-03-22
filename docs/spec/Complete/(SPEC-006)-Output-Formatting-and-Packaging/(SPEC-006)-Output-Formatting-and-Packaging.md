@@ -2,7 +2,7 @@
 title: "Output Formatting and Packaging"
 artifact: SPEC-006
 track: deliverable
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-22
 last-updated: 2026-03-22
@@ -76,3 +76,4 @@ Create a shared output formatting module, retrofit all existing commands to use 
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-22 | -- | Initial creation |
+| Complete | 2026-03-22 | -- | Transitioned to Complete |

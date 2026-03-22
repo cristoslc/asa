@@ -2,10 +2,10 @@
 title: "v1 Core CLI"
 artifact: EPIC-001
 track: container
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-15
-last-updated: 2026-03-15
+last-updated: 2026-03-22
 parent-vision: VISION-001
 parent-initiative: INITIATIVE-001
 success-criteria:
@@ -52,12 +52,12 @@ Deliver a complete, installable CLI that covers every Asana operation needed by 
 
 | Spec | Title | Status | Depends On |
 |------|-------|--------|------------|
-| SPEC-001 | SDK Client Wrapper and Auth | Proposed | -- |
-| SPEC-002 | Task CRUD Commands | Proposed | SPEC-001 |
-| SPEC-003 | Sections and Projects | Proposed | SPEC-001, SPEC-002 |
-| SPEC-004 | Comments and Attachments | Proposed | SPEC-001 |
-| SPEC-005 | Search and Name Lookup | Proposed | SPEC-001, SPEC-002, SPEC-003 |
-| SPEC-006 | Output Formatting and Packaging | Proposed | SPEC-001 through SPEC-005 |
+| SPEC-001 | SDK Client Wrapper and Auth | Complete | -- |
+| SPEC-002 | Task CRUD Commands | Complete | SPEC-001 |
+| SPEC-003 | Sections and Projects | Complete | SPEC-001, SPEC-002 |
+| SPEC-004 | Comments and Attachments | Complete | SPEC-001 |
+| SPEC-005 | Search and Name Lookup | Complete | SPEC-001, SPEC-002, SPEC-003 |
+| SPEC-006 | Output Formatting and Packaging | Complete | SPEC-001 through SPEC-005 |
 
 ## Key Dependencies
 
@@ -71,3 +71,4 @@ Deliver a complete, installable CLI that covers every Asana operation needed by 
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-15 | — | Initial creation |
+| Complete | 2026-03-22 | -- | Transitioned to Complete |

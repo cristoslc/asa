@@ -2,7 +2,7 @@
 title: "SDK Client Wrapper and Auth"
 artifact: SPEC-001
 track: deliverable
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-22
 last-updated: 2026-03-22
@@ -64,3 +64,4 @@ Establish the foundational CLI entry point and authentication layer. This spec c
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-22 | -- | Initial creation |
+| Complete | 2026-03-22 | -- | Transitioned to Complete |

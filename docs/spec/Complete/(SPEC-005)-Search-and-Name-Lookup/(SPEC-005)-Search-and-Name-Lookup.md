@@ -2,7 +2,7 @@
 title: "Search and Name Lookup"
 artifact: SPEC-005
 track: deliverable
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-22
 last-updated: 2026-03-22
@@ -74,3 +74,4 @@ Add task search and a name-based lookup layer so agents and users can refer to p
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-22 | -- | Initial creation |
+| Complete | 2026-03-22 | -- | Transitioned to Complete |

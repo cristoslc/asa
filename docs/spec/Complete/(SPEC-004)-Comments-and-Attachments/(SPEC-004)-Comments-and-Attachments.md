@@ -2,7 +2,7 @@
 title: "Comments and Attachments"
 artifact: SPEC-004
 track: deliverable
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-22
 last-updated: 2026-03-22
@@ -72,3 +72,4 @@ Add comment and attachment management commands. The attachment upload is particu
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-22 | -- | Initial creation |
+| Complete | 2026-03-22 | -- | Transitioned to Complete |
