@@ -2,7 +2,7 @@
 title: "Client Wrapper SDK Helpers"
 artifact: SPEC-007
 track: deliverable
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-22
 last-updated: 2026-03-22
@@ -79,3 +79,4 @@ api.get_tasks({"project": gid}, opt_fields=["gid", "name"])
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-22 | -- | Initial creation |
+| Complete | 2026-03-22 | bfd95ed | All commands migrated to SDK |

@@ -2,7 +2,7 @@
 title: "Migrate to Asana SDK"
 artifact: EPIC-002
 track: container
-status: Proposed
+status: Complete
 author: cristos
 created: 2026-03-22
 last-updated: 2026-03-22
@@ -60,3 +60,19 @@ Replace raw `requests` calls with the official Asana Python SDK (`asana` v5.2+) 
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-22 | -- | Initial creation |
+| Complete | 2026-03-22 | bfd95ed | All commands migrated to SDK |
+
+## Retrospective
+
+### What went well
+- SDK migration was clean — the SDK returns plain dicts, matching the existing data shape from raw requests
+- All 62 tests pass after migration with updated mocks
+- `requests` import now confined to only attachments.py and auth.py as intended
+
+### What could be improved
+- The initial implementation should have used the SDK from the start rather than requiring a follow-up epic
+- SDK calling convention (positional opts dict, body-then-gid parameter order) is unintuitive and needed exploration
+
+### Decisions made
+- Keep auth.py using raw requests — it's a simple /users/me call that doesn't benefit from SDK wrapping
+- Keep attachments.py using raw requests — the SDK's multipart upload is confirmed broken
