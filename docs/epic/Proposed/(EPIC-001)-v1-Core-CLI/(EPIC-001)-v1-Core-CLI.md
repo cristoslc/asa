@@ -7,6 +7,7 @@ author: cristos
 created: 2026-03-15
 last-updated: 2026-03-15
 parent-vision: VISION-001
+parent-initiative: INITIATIVE-001
 success-criteria:
   - "`asa auth login` + `asa auth status` work end-to-end"
   - "`asa task create --name '...' --project '...' --section '...'` creates and places a task in one command"
@@ -49,7 +50,14 @@ Deliver a complete, installable CLI that covers every Asana operation needed by 
 
 ## Child Specs
 
-*To be created during implementation planning.*
+| Spec | Title | Status | Depends On |
+|------|-------|--------|------------|
+| SPEC-001 | SDK Client Wrapper and Auth | Proposed | -- |
+| SPEC-002 | Task CRUD Commands | Proposed | SPEC-001 |
+| SPEC-003 | Sections and Projects | Proposed | SPEC-001, SPEC-002 |
+| SPEC-004 | Comments and Attachments | Proposed | SPEC-001 |
+| SPEC-005 | Search and Name Lookup | Proposed | SPEC-001, SPEC-002, SPEC-003 |
+| SPEC-006 | Output Formatting and Packaging | Proposed | SPEC-001 through SPEC-005 |
 
 ## Key Dependencies
 

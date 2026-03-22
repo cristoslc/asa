@@ -7,6 +7,7 @@ product-type: personal
 author: cristos
 created: 2026-03-15
 last-updated: 2026-03-15
+priority-weight: high
 depends-on-artifacts: []
 evidence-pool: ""
 ---
