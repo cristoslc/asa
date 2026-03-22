@@ -7,7 +7,14 @@ Replaces fragmented Asana integrations (MCP servers, scattered curl+PAT patterns
 ## Install
 
 ```bash
-uv tool install .
+uv tool install git+https://github.com/cristoslc/asa.git
+```
+
+Or from a local clone:
+
+```bash
+git clone https://github.com/cristoslc/asa.git
+uv tool install ./asa
 ```
 
 ## Quick Start
