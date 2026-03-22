@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.3.0-alpha (2026-03-22)
+
+Final alpha release. Project archived — open-sourced for the community.
+
+### Features
+
+- **Section-aware task listing** — `asa task list PROJECT --by-section`
+  fetches tasks per section for accurate triage views instead of trusting
+  the unreliable `assignee_status` field from the user task list endpoint
+- **Fixed `task move` and `task create --section`** — the SDK's
+  `add_task_for_section` expects `opts["body"]`, not `opts["data"]`
+- Integration-tested attachment pipeline: upload, list, download, and
+  byte-for-byte content verification all pass end-to-end
+
+### Supporting Changes
+
+- Project archived — moving to Vikunja. README updated with archive
+  notice and open-source rationale (reliable attachment uploads)
+- Cross-epic retrospective with root cause analysis on SDK drift
+- Filed cristoslc/swain#87 and #88 for architectural conformance tooling
+- Security review: gitleaks full-history scan clean, no secrets in
+  tracked files, no injection vectors
+
 ## v0.2.0-alpha (2026-03-22)
 
 ### Features
