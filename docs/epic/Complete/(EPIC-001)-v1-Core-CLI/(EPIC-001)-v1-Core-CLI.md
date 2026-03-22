@@ -71,4 +71,27 @@ Deliver a complete, installable CLI that covers every Asana operation needed by 
 | Phase | Date | Commit | Notes |
 |-------|------|--------|-------|
 | Proposed | 2026-03-15 | — | Initial creation |
-| Complete | 2026-03-22 | -- | Transitioned to Complete |
+| Complete | 2026-03-22 | 9ecdb5a | All 6 specs implemented, 57 tests passing |
+
+## Retrospective
+
+### What went well
+
+- **Decomposition paid off.** Breaking the epic into 6 focused specs with clear dependency ordering made autonomous implementation straightforward — each spec built cleanly on the prior one.
+- **TDD approach.** Writing tests first for each spec caught design issues early (e.g., mock isolation for the cache layer) and gave confidence to refactor output formatting in SPEC-006 without breaking anything.
+- **Bypassing the SDK for attachments.** The decision to use raw `requests` for file uploads (documented in the epic scope) was validated — it worked on first try. The SDK's auto-generated code would have been a debugging sink.
+- **Name-based lookup.** Adding the cache/resolution layer in SPEC-005 and retrofitting all prior commands was clean because the interface boundary (resolve_project/resolve_section) was narrow and well-defined.
+- **Incremental commits.** Pushing after each spec completion gave visible progress and safe rollback points.
+
+### What could be improved
+
+- **Search requires Asana Premium.** The workspace search API (`/workspaces/{gid}/tasks/search`) returns 402 on free workspaces. This wasn't discovered until live testing. The search command works correctly but is gated by the Asana subscription tier. Consider documenting this limitation or adding a fallback (client-side filter over task list).
+- **SDK mostly unused.** We imported `asana>=5.2` as a dependency but only use it for `ApiClient` configuration in `client.py`. All actual API calls go through `requests` directly. Consider dropping the `asana` dependency to reduce install size, or using it more for type safety.
+- **Test isolation for cache.** The name-lookup cache tests required careful mock setup because `resolve_project` creates its own `CacheStore` internally. A dependency-injection pattern (passing cache explicitly) would have simplified testing — this was partially added but not fully consistent.
+
+### Decisions made
+
+- **Raw requests over SDK**: Used `requests` for all API calls, not just attachments. The SDK's auto-generated interface was complex and poorly documented for the v5.2 API version.
+- **Tab-separated output**: Chose `\t` separators in compact mode for easy `cut`/`awk` parsing by agents. This is a deliberate deviation from space-separated output in early specs.
+- **Flat JSON cache**: `~/.asa-cache.json` stores project and section name→GID mappings. Simple, inspectable, no external dependencies.
+- **No confirmation on search/list**: Destructive operations (delete) require confirmation; read-only operations do not.
