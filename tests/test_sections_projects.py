@@ -49,7 +49,7 @@ class TestSections:
         with patch("asa.sections.get_token", _mock_token):
             with patch("asa.sections.requests.get") as mock_get:
                 mock_get.return_value = _mock_response(data=SAMPLE_SECTIONS)
-                result = runner.invoke(cli, ["sections", "proj1"])
+                result = runner.invoke(cli, ["sections", "12345"])
         assert result.exit_code == 0
         assert "sec1" in result.output
         assert "To Do" in result.output
@@ -60,7 +60,7 @@ class TestSections:
         with patch("asa.sections.get_token", _mock_token):
             with patch("asa.sections.requests.get") as mock_get:
                 mock_get.return_value = _mock_response(data=SAMPLE_SECTIONS)
-                result = runner.invoke(cli, ["sections", "proj1", "--json"])
+                result = runner.invoke(cli, ["sections", "12345", "--json"])
         assert result.exit_code == 0
         parsed = json.loads(result.output)
         assert len(parsed) == 3
@@ -129,8 +129,8 @@ class TestTaskCreateWithSection:
                 result = runner.invoke(cli, [
                     "task", "create",
                     "--name", "Sectioned task",
-                    "--project", "proj1",
-                    "--section", "sec1",
+                    "--project", "12345",
+                    "--section", "67890",
                 ])
         assert result.exit_code == 0
         assert "new1" in result.output

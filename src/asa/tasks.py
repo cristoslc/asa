@@ -7,6 +7,7 @@ import click
 import requests
 
 from asa.client import get_token, TokenNotFoundError
+from asa.cache import resolve_project, resolve_section
 
 API_BASE = "https://app.asana.com/api/1.0"
 
@@ -34,13 +35,14 @@ def task():
 @click.argument("project")
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 def task_list(project: str, as_json: bool):
-    """List tasks in a PROJECT (GID)."""
+    """List tasks in a PROJECT (name or GID)."""
     try:
+        project_gid = resolve_project(project)
         resp = requests.get(
             f"{API_BASE}/tasks",
             headers=_headers(),
             params={
-                "project": project,
+                "project": project_gid,
                 "opt_fields": "gid,name,completed,due_on,assignee.name",
             },
             timeout=15,
@@ -104,8 +106,8 @@ def task_get(task_gid: str, as_json: bool):
 
 @task.command("create")
 @click.option("--name", required=True, help="Task name.")
-@click.option("--project", "project_gid", required=True, help="Project GID.")
-@click.option("--section", "section_gid", default=None, help="Section GID to place task in.")
+@click.option("--project", "project_gid", required=True, help="Project (name or GID).")
+@click.option("--section", "section_gid", default=None, help="Section (name or GID).")
 @click.option("--assignee", default=None, help="Assignee (GID or 'me').")
 @click.option("--due", "due_on", default=None, help="Due date (YYYY-MM-DD).")
 @click.option("--notes", default=None, help="Task description.")
@@ -114,6 +116,9 @@ def task_create(name: str, project_gid: str, section_gid: str | None,
                 assignee: str | None, due_on: str | None,
                 notes: str | None, as_json: bool):
     """Create a new task."""
+    project_gid = resolve_project(project_gid)
+    if section_gid:
+        section_gid = resolve_section(section_gid, project_gid)
     body: dict = {
         "name": name,
         "projects": [project_gid],

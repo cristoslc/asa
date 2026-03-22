@@ -7,6 +7,7 @@ import click
 import requests
 
 from asa.client import get_token, TokenNotFoundError
+from asa.cache import resolve_project
 
 API_BASE = "https://app.asana.com/api/1.0"
 
@@ -19,10 +20,11 @@ def _headers() -> dict:
 @click.argument("project")
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
 def sections(project: str, as_json: bool):
-    """List sections in a PROJECT (GID)."""
+    """List sections in a PROJECT (name or GID)."""
     try:
+        project_gid = resolve_project(project)
         resp = requests.get(
-            f"{API_BASE}/projects/{project}/sections",
+            f"{API_BASE}/projects/{project_gid}/sections",
             headers=_headers(),
             params={"opt_fields": "gid,name"},
             timeout=15,

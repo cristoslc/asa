@@ -8,6 +8,8 @@ from asa.sections import sections
 from asa.projects import projects
 from asa.comments import comment
 from asa.attachments import attach
+from asa.search import search
+from asa.cache import cache
 
 
 @click.group()
@@ -21,3 +23,5 @@ cli.add_command(sections)
 cli.add_command(projects)
 cli.add_command(comment)
 cli.add_command(attach)
+cli.add_command(search)
+cli.add_command(cache)
