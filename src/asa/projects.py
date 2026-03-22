@@ -1,12 +1,12 @@
 """Project listing commands."""
 
-import json as json_lib
 import sys
 
 import click
 import requests
 
 from asa.client import get_token, TokenNotFoundError
+from asa.formatting import format_project, output_list
 
 API_BASE = "https://app.asana.com/api/1.0"
 
@@ -58,10 +58,4 @@ def projects(as_json: bool):
     # Filter out archived projects by default
     data = [p for p in data if not p.get("archived")]
 
-    if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
-    else:
-        if not data:
-            click.echo("No projects found.")
-        for p in data:
-            click.echo(f"{p['gid']}  {p['name']}")
+    output_list(data, format_project, as_json, empty_msg="No projects found.")

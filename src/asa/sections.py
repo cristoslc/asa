@@ -1,6 +1,5 @@
 """Section listing and task move commands."""
 
-import json as json_lib
 import sys
 
 import click
@@ -8,6 +7,7 @@ import requests
 
 from asa.client import get_token, TokenNotFoundError
 from asa.cache import resolve_project
+from asa.formatting import format_section, output_list
 
 API_BASE = "https://app.asana.com/api/1.0"
 
@@ -38,10 +38,4 @@ def sections(project: str, as_json: bool):
         sys.exit(1)
 
     data = resp.json()["data"]
-    if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
-    else:
-        if not data:
-            click.echo("No sections found.")
-        for s in data:
-            click.echo(f"{s['gid']}  {s['name']}")
+    output_list(data, format_section, as_json, empty_msg="No sections found.")

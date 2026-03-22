@@ -1,6 +1,5 @@
 """Search command for finding tasks across the workspace."""
 
-import json as json_lib
 import sys
 
 import click
@@ -8,22 +7,13 @@ import requests
 
 from asa.client import get_token, TokenNotFoundError
 from asa.cache import resolve_project, _get_default_workspace
+from asa.formatting import format_task, output_list
 
 API_BASE = "https://app.asana.com/api/1.0"
 
 
 def _headers() -> dict:
     return {"Authorization": f"Bearer {get_token()}"}
-
-
-def _fmt_task(t: dict) -> str:
-    """Format a task as a compact one-liner."""
-    status = "done" if t.get("completed") else "open"
-    due = t.get("due_on") or ""
-    name = t.get("name", "")
-    gid = t.get("gid", "")
-    parts = [gid, status, due, name] if due else [gid, status, name]
-    return "  ".join(parts)
 
 
 @click.command("search")
@@ -67,10 +57,4 @@ def search(query: str, project: str | None, assignee: str | None,
         sys.exit(1)
 
     data = resp.json()["data"]
-    if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
-    else:
-        if not data:
-            click.echo("No tasks found.")
-        for t in data:
-            click.echo(_fmt_task(t))
+    output_list(data, format_task, as_json, empty_msg="No tasks found.")

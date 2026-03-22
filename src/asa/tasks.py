@@ -1,6 +1,5 @@
 """Task CRUD commands."""
 
-import json as json_lib
 import sys
 
 import click
@@ -8,22 +7,13 @@ import requests
 
 from asa.client import get_token, TokenNotFoundError
 from asa.cache import resolve_project, resolve_section
+from asa.formatting import format_task, output, output_list
 
 API_BASE = "https://app.asana.com/api/1.0"
 
 
 def _headers() -> dict:
     return {"Authorization": f"Bearer {get_token()}"}
-
-
-def _fmt_task(t: dict) -> str:
-    """Format a task as a compact one-liner."""
-    status = "done" if t.get("completed") else "open"
-    due = t.get("due_on") or ""
-    name = t.get("name", "")
-    gid = t.get("gid", "")
-    parts = [gid, status, due, name] if due else [gid, status, name]
-    return "  ".join(parts)
 
 
 @click.group()
@@ -56,13 +46,7 @@ def task_list(project: str, as_json: bool):
         sys.exit(1)
 
     data = resp.json()["data"]
-    if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
-    else:
-        if not data:
-            click.echo("No tasks found.")
-        for t in data:
-            click.echo(_fmt_task(t))
+    output_list(data, format_task, as_json, empty_msg="No tasks found.")
 
 
 @task.command("get")
@@ -89,10 +73,9 @@ def task_get(task_gid: str, as_json: bool):
 
     data = resp.json()["data"]
     if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
+        output(data, as_json=True)
     else:
-        status = "done" if data.get("completed") else "open"
-        click.echo(f"{data['gid']}  {status}  {data.get('name', '')}")
+        click.echo(format_task(data))
         if data.get("due_on"):
             click.echo(f"  Due: {data['due_on']}")
         if data.get("assignee"):
@@ -161,7 +144,7 @@ def task_create(name: str, project_gid: str, section_gid: str | None,
             click.echo(f"Warning: task created but failed to add to section: {sec_resp.text}", err=True)
 
     if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
+        output(data, as_json=True)
     else:
         click.echo(f"Created: {data['gid']}  {data.get('name', '')}")
 
@@ -211,7 +194,7 @@ def task_update(task_gid: str, name: str | None, assignee: str | None,
 
     data = resp.json()["data"]
     if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
+        output(data, as_json=True)
     else:
         click.echo(f"Updated: {data['gid']}  {data.get('name', '')}")
 
@@ -238,7 +221,7 @@ def task_move(task_gid: str, section_gid: str, as_json: bool):
         sys.exit(1)
 
     if as_json:
-        click.echo(json_lib.dumps(resp.json(), indent=2))
+        output(resp.json(), as_json=True)
     else:
         click.echo(f"Moved task {task_gid} to section {section_gid}")
 

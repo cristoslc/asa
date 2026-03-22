@@ -1,6 +1,5 @@
 """Attachment commands: upload files, attach URLs, list attachments."""
 
-import json as json_lib
 import mimetypes
 import sys
 from pathlib import Path
@@ -9,6 +8,7 @@ import click
 import requests
 
 from asa.client import get_token, TokenNotFoundError
+from asa.formatting import format_attachment, output, output_list
 
 API_BASE = "https://app.asana.com/api/1.0"
 
@@ -53,7 +53,7 @@ def attach_add(task_gid: str, file_path: str | None, url: str | None,
         sys.exit(1)
 
     if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
+        output(data, as_json=True)
     else:
         click.echo(f"Attached: {data.get('gid', '')}  {data.get('name', '')}")
 
@@ -119,11 +119,4 @@ def attach_list(task_gid: str, as_json: bool):
         sys.exit(1)
 
     data = resp.json()["data"]
-    if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
-    else:
-        if not data:
-            click.echo("No attachments found.")
-        for a in data:
-            url_str = a.get("download_url") or a.get("resource_subtype", "")
-            click.echo(f"{a['gid']}  {a.get('name', '')}  {url_str}")
+    output_list(data, format_attachment, as_json, empty_msg="No attachments found.")

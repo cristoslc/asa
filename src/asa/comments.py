@@ -1,12 +1,12 @@
 """Comment commands: add and list stories on tasks."""
 
-import json as json_lib
 import sys
 
 import click
 import requests
 
 from asa.client import get_token, TokenNotFoundError
+from asa.formatting import format_comment, output, output_list
 
 API_BASE = "https://app.asana.com/api/1.0"
 
@@ -43,7 +43,7 @@ def comment_add(task_gid: str, text: str, as_json: bool):
 
     data = resp.json()["data"]
     if as_json:
-        click.echo(json_lib.dumps(data, indent=2))
+        output(data, as_json=True)
     else:
         click.echo(f"Comment added: {data.get('gid', '')}")
 
@@ -71,14 +71,4 @@ def comment_list(task_gid: str, as_json: bool):
     data = resp.json()["data"]
     # Filter to only comment-type stories
     comments = [s for s in data if s.get("type") == "comment"]
-
-    if as_json:
-        click.echo(json_lib.dumps(comments, indent=2))
-    else:
-        if not comments:
-            click.echo("No comments found.")
-        for c in comments:
-            author = c.get("created_by", {}).get("name", "Unknown")
-            text_preview = (c.get("text") or "")[:80]
-            created = c.get("created_at", "")[:10]
-            click.echo(f"{c['gid']}  {created}  {author}  {text_preview}")
+    output_list(comments, format_comment, as_json, empty_msg="No comments found.")
