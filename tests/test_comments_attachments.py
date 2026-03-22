@@ -1,7 +1,6 @@
 """Tests for comments and attachments commands."""
 
 import json
-from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 from click.testing import CliRunner
@@ -30,16 +29,16 @@ class TestCommentAdd:
     def test_add(self):
         runner = CliRunner()
         created = {"gid": "story1", "text": "Hello"}
-        with patch("asa.comments.get_token", _mock_token):
-            with patch("asa.comments.requests.post") as mock_post:
-                mock_post.return_value = _mock_response(data=created)
-                result = runner.invoke(cli, [
-                    "comment", "add", "task1", "--text", "Hello"
-                ])
+        api = MagicMock()
+        api.create_story_for_task.return_value = created
+        with patch("asa.comments.get_stories_api", return_value=api):
+            result = runner.invoke(cli, [
+                "comment", "add", "task1", "--text", "Hello"
+            ])
         assert result.exit_code == 0
         assert "story1" in result.output
-        call_kwargs = mock_post.call_args
-        body = call_kwargs.kwargs.get("json") or call_kwargs[1].get("json")
+        call_args = api.create_story_for_task.call_args
+        body = call_args[0][0]
         assert body["data"]["text"] == "Hello"
 
 
@@ -62,12 +61,11 @@ class TestCommentList:
                 "text": "Task moved to Done",
             },
         ]
-        with patch("asa.comments.get_token", _mock_token):
-            with patch("asa.comments.requests.get") as mock_get:
-                mock_get.return_value = _mock_response(data=stories)
-                result = runner.invoke(cli, ["comment", "list", "task1"])
+        api = MagicMock()
+        api.get_stories_for_task.return_value = iter(stories)
+        with patch("asa.comments.get_stories_api", return_value=api):
+            result = runner.invoke(cli, ["comment", "list", "task1"])
         assert result.exit_code == 0
-        # Should only show comment-type stories, not system
         assert "Alice" in result.output
         assert "Great work" in result.output
         assert "Task moved" not in result.output
@@ -89,9 +87,6 @@ class TestAttachFile:
         assert result.exit_code == 0
         assert "att1" in result.output
         assert "test.pdf" in result.output
-        # Verify multipart upload
-        call_kwargs = mock_post.call_args
-        assert "files" in call_kwargs.kwargs or "files" in (call_kwargs[1] if len(call_kwargs) > 1 else {})
 
     def test_file_not_found(self):
         runner = CliRunner()

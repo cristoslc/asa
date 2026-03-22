@@ -3,16 +3,9 @@
 import sys
 
 import click
-import requests
 
-from asa.client import get_token, TokenNotFoundError
+from asa.client import get_stories_api, TokenNotFoundError
 from asa.formatting import format_comment, output, output_list
-
-API_BASE = "https://app.asana.com/api/1.0"
-
-
-def _headers() -> dict:
-    return {"Authorization": f"Bearer {get_token()}"}
 
 
 @click.group()
@@ -27,21 +20,15 @@ def comment():
 def comment_add(task_gid: str, text: str, as_json: bool):
     """Add a comment to a task."""
     try:
-        resp = requests.post(
-            f"{API_BASE}/tasks/{task_gid}/stories",
-            headers={**_headers(), "Content-Type": "application/json"},
-            json={"data": {"text": text}},
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_stories_api()
+        data = api.create_story_for_task({"data": {"text": text}}, task_gid, {})
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    data = resp.json()["data"]
     if as_json:
         output(data, as_json=True)
     else:
@@ -54,21 +41,17 @@ def comment_add(task_gid: str, text: str, as_json: bool):
 def comment_list(task_gid: str, as_json: bool):
     """List comments on a task."""
     try:
-        resp = requests.get(
-            f"{API_BASE}/tasks/{task_gid}/stories",
-            headers=_headers(),
-            params={"opt_fields": "gid,created_at,created_by.name,text,type"},
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_stories_api()
+        data = list(api.get_stories_for_task(task_gid, {
+            "opt_fields": "gid,created_at,created_by.name,text,type",
+        }))
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    data = resp.json()["data"]
     # Filter to only comment-type stories
     comments = [s for s in data if s.get("type") == "comment"]
     output_list(comments, format_comment, as_json, empty_msg="No comments found.")

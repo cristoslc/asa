@@ -7,24 +7,6 @@ from click.testing import CliRunner
 
 from asa.cli import cli
 
-MOCK_TOKEN = "test-pat"
-
-
-def _mock_token(*args, **kwargs):
-    return MOCK_TOKEN
-
-
-def _mock_response(status_code=200, data=None):
-    mock = MagicMock()
-    mock.status_code = status_code
-    mock.json.return_value = {"data": data if data is not None else []}
-    mock.text = json.dumps({"data": data if data is not None else []})
-    mock.raise_for_status = MagicMock()
-    if status_code >= 400:
-        mock.raise_for_status.side_effect = Exception(f"HTTP {status_code}")
-    return mock
-
-
 SAMPLE_SECTIONS = [
     {"gid": "sec1", "name": "To Do"},
     {"gid": "sec2", "name": "In Progress"},
@@ -37,18 +19,14 @@ SAMPLE_PROJECTS = [
     {"gid": "proj3", "name": "Active", "archived": False},
 ]
 
-ME_RESPONSE = {
-    "gid": "12345",
-    "workspaces": [{"gid": "ws1"}],
-}
-
 
 class TestSections:
     def test_sections_list(self):
         runner = CliRunner()
-        with patch("asa.sections.get_token", _mock_token):
-            with patch("asa.sections.requests.get") as mock_get:
-                mock_get.return_value = _mock_response(data=SAMPLE_SECTIONS)
+        api = MagicMock()
+        api.get_sections_for_project.return_value = iter(SAMPLE_SECTIONS)
+        with patch("asa.sections.get_sections_api", return_value=api):
+            with patch("asa.sections.resolve_project", return_value="12345"):
                 result = runner.invoke(cli, ["sections", "12345"])
         assert result.exit_code == 0
         assert "sec1" in result.output
@@ -57,9 +35,10 @@ class TestSections:
 
     def test_sections_list_json(self):
         runner = CliRunner()
-        with patch("asa.sections.get_token", _mock_token):
-            with patch("asa.sections.requests.get") as mock_get:
-                mock_get.return_value = _mock_response(data=SAMPLE_SECTIONS)
+        api = MagicMock()
+        api.get_sections_for_project.return_value = iter(SAMPLE_SECTIONS)
+        with patch("asa.sections.get_sections_api", return_value=api):
+            with patch("asa.sections.resolve_project", return_value="12345"):
                 result = runner.invoke(cli, ["sections", "12345", "--json"])
         assert result.exit_code == 0
         parsed = json.loads(result.output)
@@ -69,29 +48,28 @@ class TestSections:
 class TestTaskMove:
     def test_move(self):
         runner = CliRunner()
-        with patch("asa.tasks.get_token", _mock_token):
-            with patch("asa.tasks.requests.post") as mock_post:
-                mock_post.return_value = _mock_response(data={})
-                result = runner.invoke(cli, [
-                    "task", "move", "task1", "--section", "sec2"
-                ])
+        api = MagicMock()
+        api.add_task_for_section.return_value = {}
+        with patch("asa.tasks.get_sections_api", return_value=api):
+            result = runner.invoke(cli, [
+                "task", "move", "task1", "--section", "sec2"
+            ])
         assert result.exit_code == 0
         assert "Moved" in result.output
-        call_kwargs = mock_post.call_args
-        body = call_kwargs.kwargs.get("json") or call_kwargs[1].get("json")
-        assert body["data"]["task"] == "task1"
+        call_args = api.add_task_for_section.call_args
+        assert call_args[0][0] == "sec2"  # section_gid
+        assert call_args[0][1]["data"]["task"] == "task1"
 
 
 class TestProjects:
     def test_projects_list(self):
         runner = CliRunner()
-        with patch("asa.projects.get_token", _mock_token):
-            with patch("asa.projects.requests.get") as mock_get:
-                # First call: /users/me, second call: /projects
-                mock_get.side_effect = [
-                    _mock_response(data=ME_RESPONSE),
-                    _mock_response(data=SAMPLE_PROJECTS),
-                ]
+        users_api = MagicMock()
+        users_api.get_user.return_value = {"workspaces": [{"gid": "ws1"}]}
+        projects_api = MagicMock()
+        projects_api.get_projects.return_value = iter(SAMPLE_PROJECTS)
+        with patch("asa.projects.get_users_api", return_value=users_api):
+            with patch("asa.projects.get_projects_api", return_value=projects_api):
                 result = runner.invoke(cli, ["projects"])
         assert result.exit_code == 0
         assert "HouseOps" in result.output
@@ -101,41 +79,37 @@ class TestProjects:
 
     def test_projects_list_json(self):
         runner = CliRunner()
-        with patch("asa.projects.get_token", _mock_token):
-            with patch("asa.projects.requests.get") as mock_get:
-                mock_get.side_effect = [
-                    _mock_response(data=ME_RESPONSE),
-                    _mock_response(data=SAMPLE_PROJECTS),
-                ]
+        users_api = MagicMock()
+        users_api.get_user.return_value = {"workspaces": [{"gid": "ws1"}]}
+        projects_api = MagicMock()
+        projects_api.get_projects.return_value = iter(SAMPLE_PROJECTS)
+        with patch("asa.projects.get_users_api", return_value=users_api):
+            with patch("asa.projects.get_projects_api", return_value=projects_api):
                 result = runner.invoke(cli, ["projects", "--json"])
         assert result.exit_code == 0
         parsed = json.loads(result.output)
-        # Should only have non-archived
         assert len(parsed) == 2
 
 
 class TestTaskCreateWithSection:
     def test_create_with_section(self):
-        """Create task with --section triggers both create and addTask calls."""
         runner = CliRunner()
         created = {"gid": "new1", "name": "Sectioned task"}
-        with patch("asa.tasks.get_token", _mock_token):
-            with patch("asa.tasks.requests.post") as mock_post:
-                # First call: create task, second call: addTask to section
-                mock_post.side_effect = [
-                    _mock_response(data=created),
-                    _mock_response(data={}),
-                ]
-                result = runner.invoke(cli, [
-                    "task", "create",
-                    "--name", "Sectioned task",
-                    "--project", "12345",
-                    "--section", "67890",
-                ])
+        tasks_api = MagicMock()
+        tasks_api.create_task.return_value = created
+        sections_api = MagicMock()
+        sections_api.add_task_for_section.return_value = {}
+        with patch("asa.tasks.get_tasks_api", return_value=tasks_api):
+            with patch("asa.tasks.get_sections_api", return_value=sections_api):
+                with patch("asa.tasks.resolve_project", return_value="12345"):
+                    with patch("asa.tasks.resolve_section", return_value="67890"):
+                        result = runner.invoke(cli, [
+                            "task", "create",
+                            "--name", "Sectioned task",
+                            "--project", "12345",
+                            "--section", "67890",
+                        ])
         assert result.exit_code == 0
         assert "new1" in result.output
-        # Should have made 2 POST calls
-        assert mock_post.call_count == 2
-        # Second call should be addTask
-        second_call = mock_post.call_args_list[1]
-        assert "addTask" in second_call.args[0] or "addTask" in str(second_call)
+        # Verify section addTask was called
+        sections_api.add_task_for_section.assert_called_once()

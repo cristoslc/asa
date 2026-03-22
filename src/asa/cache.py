@@ -5,29 +5,17 @@ import sys
 from pathlib import Path
 
 import click
-import requests
 
-from asa.client import get_token
-
-API_BASE = "https://app.asana.com/api/1.0"
+from asa.client import get_users_api, get_projects_api, get_sections_api
 
 CACHE_PATH = Path.home() / ".asa-cache.json"
 
 
-def _headers() -> dict:
-    return {"Authorization": f"Bearer {get_token()}"}
-
-
 def _get_default_workspace() -> str:
     """Get the first workspace GID from /users/me."""
-    resp = requests.get(
-        f"{API_BASE}/users/me",
-        headers=_headers(),
-        params={"opt_fields": "workspaces.gid"},
-        timeout=10,
-    )
-    resp.raise_for_status()
-    workspaces = resp.json()["data"].get("workspaces", [])
+    api = get_users_api()
+    me = api.get_user("me", {"opt_fields": "workspaces.gid"})
+    workspaces = me.get("workspaces", [])
     if not workspaces:
         click.echo("Error: no workspaces found.", err=True)
         sys.exit(1)
@@ -69,18 +57,13 @@ def _is_gid(value: str) -> bool:
 
 
 def resolve_project(name_or_gid: str, cache: CacheStore | None = None) -> str:
-    """Resolve a project name or GID to a GID.
-
-    If the input is all digits, return as-is.
-    Otherwise, try cache lookup, then API lookup.
-    """
+    """Resolve a project name or GID to a GID."""
     if _is_gid(name_or_gid):
         return name_or_gid
 
     if cache is None:
         cache = CacheStore()
 
-    # Case-insensitive substring match in cache
     query = name_or_gid.lower()
     matches = [
         (name, gid)
@@ -95,17 +78,15 @@ def resolve_project(name_or_gid: str, cache: CacheStore | None = None) -> str:
         click.echo(f"Ambiguous project name '{name_or_gid}'. Matches:\n{candidates}", err=True)
         sys.exit(1)
 
-    # Cache miss — fetch from API
+    # Cache miss — fetch from API via SDK
     ws_gid = _get_default_workspace()
-    resp = requests.get(
-        f"{API_BASE}/projects",
-        headers=_headers(),
-        params={"workspace": ws_gid, "opt_fields": "gid,name"},
-        timeout=15,
-    )
-    resp.raise_for_status()
+    api = get_projects_api()
+    projects = list(api.get_projects({
+        "workspace": ws_gid,
+        "opt_fields": "gid,name",
+    }))
 
-    for p in resp.json()["data"]:
+    for p in projects:
         cache.projects[p["name"]] = p["gid"]
     cache.save()
 
@@ -138,7 +119,6 @@ def resolve_section(name_or_gid: str, project_gid: str, cache: CacheStore | None
     query = name_or_gid.lower()
     prefix = f"{project_gid}:"
 
-    # Check cache
     matches = [
         (key.split(":", 1)[1], gid)
         for key, gid in cache.sections.items()
@@ -152,20 +132,16 @@ def resolve_section(name_or_gid: str, project_gid: str, cache: CacheStore | None
         click.echo(f"Ambiguous section name '{name_or_gid}'. Matches:\n{candidates}", err=True)
         sys.exit(1)
 
-    # Cache miss — fetch sections for this project
-    resp = requests.get(
-        f"{API_BASE}/projects/{project_gid}/sections",
-        headers=_headers(),
-        params={"opt_fields": "gid,name"},
-        timeout=15,
-    )
-    resp.raise_for_status()
+    # Cache miss — fetch sections via SDK
+    api = get_sections_api()
+    sections = list(api.get_sections_for_project(project_gid, {
+        "opt_fields": "gid,name",
+    }))
 
-    for s in resp.json()["data"]:
+    for s in sections:
         cache.sections[f"{project_gid}:{s['name']}"] = s["gid"]
     cache.save()
 
-    # Retry
     matches = [
         (key.split(":", 1)[1], gid)
         for key, gid in cache.sections.items()

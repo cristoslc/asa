@@ -3,17 +3,21 @@
 import sys
 
 import click
-import requests
 
-from asa.client import get_token, TokenNotFoundError
-from asa.cache import resolve_project, _get_default_workspace
+from asa.client import get_tasks_api, get_users_api, TokenNotFoundError
+from asa.cache import resolve_project
 from asa.formatting import format_task, output_list
 
-API_BASE = "https://app.asana.com/api/1.0"
 
-
-def _headers() -> dict:
-    return {"Authorization": f"Bearer {get_token()}"}
+def _get_default_workspace() -> str:
+    """Get the first workspace GID from /users/me."""
+    api = get_users_api()
+    me = api.get_user("me", {"opt_fields": "workspaces.gid"})
+    workspaces = me.get("workspaces", [])
+    if not workspaces:
+        click.echo("Error: no workspaces found.", err=True)
+        sys.exit(1)
+    return workspaces[0]["gid"]
 
 
 @click.command("search")
@@ -42,19 +46,13 @@ def search(query: str, project: str | None, assignee: str | None,
         elif completed is False:
             params["completed"] = "false"
 
-        resp = requests.get(
-            f"{API_BASE}/workspaces/{ws_gid}/tasks/search",
-            headers=_headers(),
-            params=params,
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_tasks_api()
+        data = list(api.search_tasks_for_workspace(ws_gid, params))
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    data = resp.json()["data"]
     output_list(data, format_task, as_json, empty_msg="No tasks found.")

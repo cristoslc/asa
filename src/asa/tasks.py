@@ -3,17 +3,10 @@
 import sys
 
 import click
-import requests
 
-from asa.client import get_token, TokenNotFoundError
+from asa.client import get_tasks_api, get_sections_api, TokenNotFoundError
 from asa.cache import resolve_project, resolve_section
 from asa.formatting import format_task, output, output_list
-
-API_BASE = "https://app.asana.com/api/1.0"
-
-
-def _headers() -> dict:
-    return {"Authorization": f"Bearer {get_token()}"}
 
 
 @click.group()
@@ -28,24 +21,18 @@ def task_list(project: str, as_json: bool):
     """List tasks in a PROJECT (name or GID)."""
     try:
         project_gid = resolve_project(project)
-        resp = requests.get(
-            f"{API_BASE}/tasks",
-            headers=_headers(),
-            params={
-                "project": project_gid,
-                "opt_fields": "gid,name,completed,due_on,assignee.name",
-            },
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_tasks_api()
+        data = list(api.get_tasks({
+            "project": project_gid,
+            "opt_fields": "gid,name,completed,due_on,assignee.name",
+        }))
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    data = resp.json()["data"]
     output_list(data, format_task, as_json, empty_msg="No tasks found.")
 
 
@@ -55,23 +42,17 @@ def task_list(project: str, as_json: bool):
 def task_get(task_gid: str, as_json: bool):
     """Show details of a single task."""
     try:
-        resp = requests.get(
-            f"{API_BASE}/tasks/{task_gid}",
-            headers=_headers(),
-            params={
-                "opt_fields": "gid,name,completed,due_on,notes,assignee.name,projects.name,memberships.section.name",
-            },
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_tasks_api()
+        data = api.get_task(task_gid, {
+            "opt_fields": "gid,name,completed,due_on,notes,assignee.name,projects.name,memberships.section.name",
+        })
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    data = resp.json()["data"]
     if as_json:
         output(data, as_json=True)
     else:
@@ -102,6 +83,7 @@ def task_create(name: str, project_gid: str, section_gid: str | None,
     project_gid = resolve_project(project_gid)
     if section_gid:
         section_gid = resolve_section(section_gid, project_gid)
+
     body: dict = {
         "name": name,
         "projects": [project_gid],
@@ -114,34 +96,22 @@ def task_create(name: str, project_gid: str, section_gid: str | None,
         body["notes"] = notes
 
     try:
-        resp = requests.post(
-            f"{API_BASE}/tasks",
-            headers={**_headers(), "Content-Type": "application/json"},
-            json={"data": body},
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_tasks_api()
+        data = api.create_task({"data": body}, {})
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-
-    data = resp.json()["data"]
 
     # If section specified, add task to section
     if section_gid:
         try:
-            sec_resp = requests.post(
-                f"{API_BASE}/sections/{section_gid}/addTask",
-                headers={**_headers(), "Content-Type": "application/json"},
-                json={"data": {"task": data["gid"]}},
-                timeout=15,
-            )
-            sec_resp.raise_for_status()
-        except requests.HTTPError:
-            click.echo(f"Warning: task created but failed to add to section: {sec_resp.text}", err=True)
+            sections_api = get_sections_api()
+            sections_api.add_task_for_section(section_gid, {"data": {"task": data["gid"]}})
+        except Exception as e:
+            click.echo(f"Warning: task created but failed to add to section: {e}", err=True)
 
     if as_json:
         output(data, as_json=True)
@@ -178,21 +148,15 @@ def task_update(task_gid: str, name: str | None, assignee: str | None,
         sys.exit(1)
 
     try:
-        resp = requests.put(
-            f"{API_BASE}/tasks/{task_gid}",
-            headers={**_headers(), "Content-Type": "application/json"},
-            json={"data": body},
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_tasks_api()
+        data = api.update_task({"data": body}, task_gid, {})
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    data = resp.json()["data"]
     if as_json:
         output(data, as_json=True)
     else:
@@ -206,22 +170,17 @@ def task_update(task_gid: str, name: str | None, assignee: str | None,
 def task_move(task_gid: str, section_gid: str, as_json: bool):
     """Move a task to a section."""
     try:
-        resp = requests.post(
-            f"{API_BASE}/sections/{section_gid}/addTask",
-            headers={**_headers(), "Content-Type": "application/json"},
-            json={"data": {"task": task_gid}},
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_sections_api()
+        result = api.add_task_for_section(section_gid, {"data": {"task": task_gid}})
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
     if as_json:
-        output(resp.json(), as_json=True)
+        output(result or {}, as_json=True)
     else:
         click.echo(f"Moved task {task_gid} to section {section_gid}")
 
@@ -235,17 +194,13 @@ def task_delete(task_gid: str, force: bool):
         click.confirm(f"Delete task {task_gid}?", abort=True)
 
     try:
-        resp = requests.delete(
-            f"{API_BASE}/tasks/{task_gid}",
-            headers=_headers(),
-            timeout=15,
-        )
-        resp.raise_for_status()
+        api = get_tasks_api()
+        api.delete_task(task_gid)
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
-    except requests.HTTPError:
-        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
     click.echo(f"Deleted: {task_gid}")
