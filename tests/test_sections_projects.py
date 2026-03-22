@@ -58,7 +58,7 @@ class TestTaskMove:
         assert "Moved" in result.output
         call_args = api.add_task_for_section.call_args
         assert call_args[0][0] == "sec2"  # section_gid
-        assert call_args[0][1]["data"]["task"] == "task1"
+        assert call_args[0][1]["body"]["data"]["task"] == "task1"
 
 
 class TestProjects:

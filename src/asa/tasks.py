@@ -16,16 +16,21 @@ def task():
 
 @task.command("list")
 @click.argument("project")
+@click.option("--by-section", is_flag=True, help="Group tasks by section.")
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
-def task_list(project: str, as_json: bool):
+def task_list(project: str, by_section: bool, as_json: bool):
     """List tasks in a PROJECT (name or GID)."""
     try:
         project_gid = resolve_project(project)
-        api = get_tasks_api()
-        data = list(api.get_tasks({
-            "project": project_gid,
-            "opt_fields": "gid,name,completed,due_on,assignee.name",
-        }))
+        if by_section:
+            _list_by_section(project_gid, as_json)
+        else:
+            api = get_tasks_api()
+            data = list(api.get_tasks({
+                "project": project_gid,
+                "opt_fields": "gid,name,completed,due_on,assignee.name",
+            }))
+            output_list(data, format_task, as_json, empty_msg="No tasks found.")
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
@@ -33,7 +38,37 @@ def task_list(project: str, as_json: bool):
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
-    output_list(data, format_task, as_json, empty_msg="No tasks found.")
+
+def _list_by_section(project_gid: str, as_json: bool):
+    """List tasks grouped by section."""
+    import json as json_lib
+    sections_api = get_sections_api()
+    tasks_api = get_tasks_api()
+
+    sections = list(sections_api.get_sections_for_project(project_gid, {
+        "opt_fields": "gid,name",
+    }))
+
+    if as_json:
+        result = []
+        for sec in sections:
+            tasks = list(tasks_api.get_tasks({
+                "section": sec["gid"],
+                "opt_fields": "gid,name,completed,due_on,assignee.name",
+            }))
+            result.append({"section": sec, "tasks": tasks})
+        click.echo(json_lib.dumps(result, indent=2))
+    else:
+        for sec in sections:
+            tasks = list(tasks_api.get_tasks({
+                "section": sec["gid"],
+                "opt_fields": "gid,name,completed,due_on,assignee.name",
+            }))
+            click.echo(f"\n## {sec['name']}")
+            if not tasks:
+                click.echo("  (empty)")
+            for t in tasks:
+                click.echo(f"  {format_task(t)}")
 
 
 @task.command("get")
@@ -171,7 +206,7 @@ def task_move(task_gid: str, section_gid: str, as_json: bool):
     """Move a task to a section."""
     try:
         api = get_sections_api()
-        result = api.add_task_for_section(section_gid, {"data": {"task": task_gid}})
+        result = api.add_task_for_section(section_gid, {"body": {"data": {"task": task_gid}}})
     except TokenNotFoundError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)

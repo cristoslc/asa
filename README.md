@@ -1,5 +1,7 @@
 # asa
 
+> **Archived.** Asana proved insufficient for my task management needs — I'm moving to [Vikunja](https://vikunja.io). This project is open-sourced as-is because the existing Asana CLI tooling ecosystem is weak, especially around **local file attachment uploads** (the official SDK's multipart is broken, the MCP server can't do it, and third-party CLIs skip it entirely). If you need a working Asana CLI with reliable attachment support, this is it.
+
 A CLI for Asana, built for agents and humans.
 
 Replaces fragmented Asana integrations (MCP servers, scattered curl+PAT patterns) with a single tool that covers task CRUD, section management, comments, search, and — critically — local file attachment uploads.
@@ -22,9 +24,10 @@ uv tool install ./asa
 ```bash
 asa auth login          # Store your Asana PAT
 asa projects            # List your projects
-asa task list            # List tasks
+asa task list PROJECT    # List tasks in a project
+asa task list PROJECT --by-section  # Tasks grouped by section
 asa task create --name "Fix the thing" --project "Household Tasks" --section "Do Now"
-asa attach TASK_GID --file ./report.pdf
+asa attach add TASK_GID --file ./report.pdf
 ```
 
 ## Commands
@@ -36,6 +39,7 @@ asa attach TASK_GID --file ./report.pdf
 | `asa projects` | List all projects in your workspace |
 | `asa sections PROJECT` | List sections in a project (name or GID) |
 | `asa task list PROJECT` | List tasks in a project |
+| `asa task list PROJECT --by-section` | List tasks grouped by section (accurate triage view) |
 | `asa task get TASK_GID` | Show task details |
 | `asa task create --name NAME --project PROJECT` | Create a task (supports `--section`, `--assignee`, `--due`, `--notes`) |
 | `asa task update TASK_GID` | Update task fields (`--name`, `--completed`, etc.) |
@@ -51,6 +55,10 @@ asa attach TASK_GID --file ./report.pdf
 
 All commands accept `--json` for machine-parseable output. Project and section arguments accept human-readable names (resolved via a local cache) or GIDs.
 
+### Note on `--by-section`
+
+When building a triage view (especially for "My Tasks"), use `--by-section` instead of the flat list. The Asana API's `assignee_status` field on the user task list endpoint does not reflect actual section placement — an agent that trusts it will misclassify tasks. `--by-section` fetches tasks per section for an accurate picture.
+
 ## Why
 
 The official Asana Python SDK is auto-generated from OpenAPI and handles most operations well, but its multipart file upload is unreliable for local files. Existing third-party CLIs (`asana-cli`, `py-asana-cli`) lack attachment support entirely. The Asana MCP server can't upload attachments or move tasks between sections.
@@ -59,9 +67,9 @@ The official Asana Python SDK is auto-generated from OpenAPI and handles most op
 
 ## Status
 
-**Alpha** (`v0.2.0-alpha`) — all core commands are implemented and tested (57 tests passing). The CLI is functional but has not yet been battle-tested in production agent workflows. Search requires an Asana Premium subscription.
+**Archived** (`v0.3.0-alpha`) — all core commands are implemented and tested (63 tests passing). The CLI is functional and has been used in production agent workflows. Search requires an Asana Premium subscription.
 
-See [VISION-001](docs/vision/Proposed/(VISION-001)-Unified-Asana-CLI/(VISION-001)-Unified-Asana-CLI.md) and [EPIC-001](docs/epic/Complete/(EPIC-001)-v1-Core-CLI/(EPIC-001)-v1-Core-CLI.md).
+This project is no longer actively maintained. Bug reports and PRs are welcome but may not be addressed promptly.
 
 ## License
 

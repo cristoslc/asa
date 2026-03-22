@@ -71,6 +71,33 @@ class TestTaskList:
         assert parsed[0]["gid"] == "111"
 
 
+class TestTaskListBySection:
+    def test_by_section(self):
+        runner = CliRunner()
+        sections = [
+            {"gid": "s1", "name": "To Do"},
+            {"gid": "s2", "name": "Done"},
+        ]
+        tasks_s1 = [{"gid": "t1", "name": "Task A", "completed": False, "due_on": None}]
+        tasks_s2 = [{"gid": "t2", "name": "Task B", "completed": True, "due_on": None}]
+
+        sections_api = MagicMock()
+        sections_api.get_sections_for_project.return_value = iter(sections)
+
+        tasks_api = MagicMock()
+        tasks_api.get_tasks.side_effect = [iter(tasks_s1), iter(tasks_s2)]
+
+        with patch("asa.tasks.get_sections_api", return_value=sections_api):
+            with patch("asa.tasks.get_tasks_api", return_value=tasks_api):
+                with patch("asa.tasks.resolve_project", return_value="12345"):
+                    result = runner.invoke(cli, ["task", "list", "12345", "--by-section"])
+        assert result.exit_code == 0
+        assert "## To Do" in result.output
+        assert "## Done" in result.output
+        assert "Task A" in result.output
+        assert "Task B" in result.output
+
+
 class TestTaskGet:
     def test_shows_details(self):
         runner = CliRunner()
