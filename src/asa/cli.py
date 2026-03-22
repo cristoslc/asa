@@ -3,6 +3,7 @@
 import click
 
 from asa.auth import auth
+from asa.tasks import task
 
 
 @click.group()
@@ -11,3 +12,4 @@ def cli():
 
 
 cli.add_command(auth)
+cli.add_command(task)
