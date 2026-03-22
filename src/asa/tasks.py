@@ -211,6 +211,33 @@ def task_update(task_gid: str, name: str | None, assignee: str | None,
         click.echo(f"Updated: {data['gid']}  {data.get('name', '')}")
 
 
+@task.command("move")
+@click.argument("task_gid")
+@click.option("--section", "section_gid", required=True, help="Target section GID.")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON.")
+def task_move(task_gid: str, section_gid: str, as_json: bool):
+    """Move a task to a section."""
+    try:
+        resp = requests.post(
+            f"{API_BASE}/sections/{section_gid}/addTask",
+            headers={**_headers(), "Content-Type": "application/json"},
+            json={"data": {"task": task_gid}},
+            timeout=15,
+        )
+        resp.raise_for_status()
+    except TokenNotFoundError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(1)
+    except requests.HTTPError:
+        click.echo(f"Error: {resp.status_code} {resp.text}", err=True)
+        sys.exit(1)
+
+    if as_json:
+        click.echo(json_lib.dumps(resp.json(), indent=2))
+    else:
+        click.echo(f"Moved task {task_gid} to section {section_gid}")
+
+
 @task.command("delete")
 @click.argument("task_gid")
 @click.option("-f", "--force", is_flag=True, help="Skip confirmation.")

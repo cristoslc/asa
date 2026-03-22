@@ -4,6 +4,8 @@ import click
 
 from asa.auth import auth
 from asa.tasks import task
+from asa.sections import sections
+from asa.projects import projects
 
 
 @click.group()
@@ -13,3 +15,5 @@ def cli():
 
 cli.add_command(auth)
 cli.add_command(task)
+cli.add_command(sections)
+cli.add_command(projects)
