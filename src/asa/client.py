@@ -35,3 +35,28 @@ def get_client() -> asana.ApiClient:
     configuration = asana.Configuration()
     configuration.access_token = token
     return asana.ApiClient(configuration)
+
+
+def get_tasks_api() -> asana.TasksApi:
+    """Return a TasksApi instance with the resolved token."""
+    return asana.TasksApi(get_client())
+
+
+def get_projects_api() -> asana.ProjectsApi:
+    """Return a ProjectsApi instance with the resolved token."""
+    return asana.ProjectsApi(get_client())
+
+
+def get_sections_api() -> asana.SectionsApi:
+    """Return a SectionsApi instance with the resolved token."""
+    return asana.SectionsApi(get_client())
+
+
+def get_stories_api() -> asana.StoriesApi:
+    """Return a StoriesApi instance with the resolved token."""
+    return asana.StoriesApi(get_client())
+
+
+def get_users_api() -> asana.UsersApi:
+    """Return a UsersApi instance with the resolved token."""
+    return asana.UsersApi(get_client())
